@@ -1,0 +1,110 @@
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+
+enum Role {
+  CLIENT
+  ADMIN
+  DELIVERY
+  EMPLOYEE
+}
+
+enum AvisStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+
+
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  password  String
+  name      String?
+  phone     String   @unique
+  address   String?
+  role      Role     @default(CLIENT)
+  createdAt DateTime @default(now())
+
+  
+  orders          Order[]  @relation("ClientOrders")       
+  assignedOrders  Order[]  @relation("EmployeeAssignments") 
+  avis            Avis[]
+
+ 
+  livreurProfile  Livreur? 
+}
+
+model Livreur {
+  id               Int       @id @default(autoincrement())
+  vehiculeType     String    
+  matricule        String?   @unique
+  estDisponible    Boolean   @default(false) 
+  disponibleDepuis DateTime? @default(now()) 
+
+ 
+  userId           Int       @unique
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  
+  deliveries       Order[]   @relation("LivreurOrders")
+}
+
+model Product {
+  id          Int         @id @default(autoincrement())
+  name        String
+  description String
+  price       Float
+  category    String      
+  image       String?
+  orderItems  OrderItem[]
+}
+
+model Order {
+  id          Int      @id @default(autoincrement())
+  createdAt   DateTime @default(now())
+  status      String   @default("PENDING") 
+  total       Float
+
+ 
+  userId      Int
+  user        User     @relation("ClientOrders", fields: [userId], references: [id])
+
+  
+  livreurId   Int?
+  livreur     Livreur? @relation("LivreurOrders", fields: [livreurId], references: [id])
+
+ 
+  assignedById Int?
+  assignedBy   User?    @relation("EmployeeAssignments", fields: [assignedById], references: [id])
+
+  items       OrderItem[]
+}
+
+model OrderItem {
+  id        Int     @id @default(autoincrement())
+  quantity  Int     @default(1)
+  price     Float   
+  orderId   Int
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId Int
+  product   Product @relation(fields: [productId], references: [id])
+}
+
+model Avis {
+  id        Int        @id @default(autoincrement())
+  comment   String
+  rating    Int
+  status    AvisStatus @default(PENDING)
+  createdAt DateTime   @default(now())
+  userId    Int
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
